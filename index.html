@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SUSHY PLAYGROUND - ULTIMATE AUDIO EDITION</title>
+    <style>
+        body { background: #121212; font-family: 'Courier New', Courier, monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; color: white; user-select: none; }
+        
+        /* THE ROOM */
+        #room {
+            width: 500px; height: 350px; background: #3d2b1f; border: 12px solid #1a1111;
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+            position: relative; overflow: hidden; box-shadow: 0 0 50px rgba(0,0,0,0.8);
+            background-image: linear-gradient(rgba(0,0,0,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.1) 1px, transparent 1px);
+            background-size: 25px 25px;
+        }
+        #shelf { position: absolute; top: 30px; width: 350px; height: 10px; background: #1a1111; display: flex; justify-content: space-around; align-items: flex-end; }
+        .trophy { font-size: 30px; display: none; margin-bottom: 5px; filter: drop-shadow(2px 2px 0 black); }
+        #carpet { width: 400px; height: 70px; background: #8b0000; border-radius: 50%; margin-bottom: 20px; border: 4px dashed #5a0000; z-index: 1; }
+
+        /* THE SUSHY */
+        #sushy { 
+            width: 110px; height: 110px; border: 8px solid black; background: white; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            position: absolute; bottom: 60px; transition: 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 10;
+        }
+        .eye { width: 22px; height: 38px; background: black; border-radius: 50%; display: inline-block; margin: 5px; transition: 0.2s; }
+        .eye.dead { height: 6px; border-radius: 0; transform: rotate(45deg); }
+        .mouth { font-size: 50px; line-height: 30px; font-weight: bold; color: black; }
+        .gold-skin { background: linear-gradient(45deg, #ffd700, #fff9ae) !important; box-shadow: 0 0 30px #ffd700 !important; border-color: #b8860b !important; }
+        .burnout-tint { filter: grayscale(0.5) contrast(1.5) !important; }
+
+        /* DASHBOARD UI */
+        #dashboard { width: 550px; background: #f0f0f0; border: 6px solid black; padding: 15px; color: black; margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 15px; box-shadow: 10px 10px 0 black; }
+        .section { background: white; border: 3px solid black; padding: 10px; }
+        .section-title { font-size: 11px; font-weight: bold; background: black; color: white; padding: 2px 5px; margin-bottom: 8px; text-align: center; }
+        
+        .stats-bar { grid-column: span 2; display: flex; justify-content: space-between; font-weight: bold; border-bottom: 3px solid black; padding-bottom: 10px; font-size: 12px; }
+        .burnout-cont { width: 100%; height: 15px; background: #ddd; border: 2px solid black; margin-top: 5px; overflow: hidden; }
+        #burn-fill { width: 0%; height: 100%; background: #ff4d4d; transition: 0.3s; }
+
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+        button { background: white; border: 2px solid black; padding: 6px; font-size: 10px; font-weight: bold; cursor: pointer; transition: 0.1s; }
+        button:hover { background: #eee; transform: translateY(-2px); }
+        button:active { transform: translateY(0); }
+        .btn-danger { background: #ff4d4d; color: white; animation: pulse 2s infinite; }
+        .btn-gold { background: #ffd700; }
+
+        #log { grid-column: span 2; text-align: center; font-size: 13px; font-weight: bold; color: #d32f2f; min-height: 18px; text-transform: uppercase; }
+        .whiteout { position: fixed; top:0; left:0; width:100%; height:100%; background:white; z-index:1000; display:none; }
+        
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; } }
+        @keyframes shake { 0% { transform: translate(3px, 3px); } 50% { transform: translate(-3px, -3px); } 100% { transform: translate(0); } }
+    </style>
+</head>
+<body>
+
+    <div id="whiteout" class="whiteout"></div>
+
+    <div id="room">
+        <div id="shelf">
+            <span id="t-bronze" class="trophy">🥉</span>
+            <span id="t-silver" class="trophy">🥈</span>
+            <span id="t-gold" class="trophy">🥇</span>
+        </div>
+        <div id="carpet"></div>
+        <div id="sushy">
+            <div id="eyes">
+                <div class="eye" id="l-eye"></div>
+                <div class="eye" id="r-eye"></div>
+            </div>
+            <div class="mouth" id="mouth">w</div>
+        </div>
+    </div>
+
+    <div id="dashboard">
+        <div class="stats-bar">
+            <span>🍱 ENERGY: <span id="f-stat">50</span>%</span>
+            <span>✨ SHINE: <span id="s-stat">0</span>%</span>
+            <span>💰 CASH: $<span id="c-stat">50</span></span>
+            <span style="color:red">🔥 BURNOUT: <span id="b-stat">0</span>%</span>
+        </div>
+
+        <div class="section">
+            <div class="section-title">NUTRITION</div>
+            <div class="btn-grid">
+                <button onclick="feed('scraps', 10, 10)">SCRAPS ($10)</button>
+                <button onclick="feed('sushifood', 25, 40)">SUSHI FOOD ($25)</button>
+                <button onclick="feed('magic', 60, 70, 20)">MAGIC ($60)</button>
+                <button onclick="feed('blood', 100, 100, 0)">BLOOD ($100)</button>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">CARE & PLAY</div>
+            <div class="btn-grid">
+                <button onclick="care('brush', 15, 15)">BRUSH ✨</button>
+                <button onclick="care('ball', 20, 0)">BALL ⚽</button>
+                <button onclick="care('bubbles', 10, -5)">BUBBLES 🫧</button>
+                <button onclick="care('soap', 5, 10)">SOAP 🧼</button>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">ACTIONS</div>
+            <div class="btn-grid">
+                <button onclick="action('attack', 60, -20, 30)">ATTACK! (+$60)</button>
+                <button onclick="action('roll', 25, -5, 10)">ROLL (+$25)</button>
+                <button onclick="action('dead', 10, 0, 5)">PLAY DEAD (+$10)</button>
+                <button class="btn-danger" onclick="lazertron()">LAZERTRON</button>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">SHOP & STATUS</div>
+            <div class="btn-grid">
+                <button class="btn-gold" onclick="buy('bronze', 150)">BRONZE $150</button>
+                <button class="btn-gold" onclick="buy('silver', 500)">SILVER $500</button>
+                <button class="btn-gold" onclick="buy('gold', 2000)">GOLD $2000</button>
+                <div class="burnout-cont"><div id="burn-fill"></div></div>
+            </div>
+        </div>
+
+        <div id="log">CLICK ANY BUTTON TO START SOUND</div>
+    </div>
+
+    <script>
+        let food = 50, shine = 0, coins = 50, burnout = 0, isDead = false;
+        const sushy = document.getElementById('sushy');
+        const log = document.getElementById('log');
+
+        // --- AUDIO ENGINE ---
+        let audioCtx = null;
+        function initAudio() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            
+            // Background Hum
+            const hum = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            hum.type = 'triangle';
+            hum.frequency.setValueAtTime(55, audioCtx.currentTime);
+            g.gain.setValueAtTime(0.015, audioCtx.currentTime);
+            hum.connect(g);
+            g.connect(audioCtx.destination);
+            hum.start();
+
+            // Random "Happy" Bleeps
+            setInterval(() => {
+                if(!isDead && food > 20) playSound(440 + Math.random() * 440, 'sine', 0.1, 0.02);
+            }, 2000);
+        }
+
+        function playSound(freq, type, duration, vol) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            g.gain.setValueAtTime(vol, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+            osc.connect(g);
+            g.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function update() {
+            if(isDead) return;
+            document.getElementById('f-stat').innerText = food;
+            document.getElementById('s-stat').innerText = Math.floor(shine);
+            document.getElementById('c-stat').innerText = coins;
+            document.getElementById('b-stat').innerText = Math.floor(burnout);
+            document.getElementById('burn-fill').style.width = burnout + "%";
+
+            if (shine >= 100) sushy.classList.add('gold-skin');
+            if (burnout > 60) sushy.classList.add('burnout-tint');
+
+            if (burnout >= 100) {
+                isDead = true;
+                document.getElementById('l-eye').className = "eye dead";
+                document.getElementById('r-eye').className = "eye dead";
+                document.getElementById('mouth').innerText = "x";
+                sushy.style.background = "#888";
+                log.innerText = "SUSHY DIED. LAZERTRON TIME.";
+                playSound(150, 'sawtooth', 0.5, 0.1); // Death sound
+            } else {
+                document.getElementById('mouth').innerText = burnout > 50 ? "O" : "w";
+            }
+        }
+
+        function feed(name, cost, gain, sGain=0) {
+            initAudio();
+            if(isDead) return;
+            if(coins < cost) { log.innerText = "NO MONEY!"; playSound(100, 'square', 0.1, 0.05); return; }
+            coins -= cost;
+            food = Math.min(food + gain, 100);
+            shine = Math.min(shine + sGain, 100);
+            log.innerText = `ATE ${name.toUpperCase()}!`;
+            playSound(600, 'sine', 0.2, 0.1);
+            update();
+        }
+
+        function care(name, bHeal, sGain) {
+            initAudio();
+            if(isDead) return;
+            burnout = Math.max(burnout - bHeal, 0);
+            shine = Math.min(Math.max(shine + sGain, 0), 100);
+            log.innerText = `CARE: ${name.toUpperCase()}`;
+            playSound(880, 'sine', 0.3, 0.05);
+            update();
+        }
+
+        function action(name, pay, fCost, bAdd) {
+            initAudio();
+            if(isDead) return;
+            if(food < 15) { log.innerText = "TOO TIRED!"; return; }
+            coins += pay;
+            food = Math.max(food + fCost, 0);
+            burnout += bAdd;
+            log.innerText = `${name.toUpperCase()}! +$${pay}`;
+            
+            if(name === 'attack') {
+                sushy.style.animation = "shake 0.2s 2";
+                playSound(100, 'sawtooth', 0.2, 0.1);
+            } else {
+                playSound(300, 'square', 0.1, 0.05);
+            }
+            update();
+        }
+
+        function buy(type, cost) {
+            if(coins >= cost) {
+                coins -= cost;
+                document.getElementById(`t-${type}`).style.display = "inline-block";
+                log.innerText = `GOT ${type.toUpperCase()}!`;
+                playSound(1200, 'sine', 0.5, 0.1);
+            } else { log.innerText = "NOT ENOUGH CASH!"; }
+            update();
+        }
+
+        function lazertron() {
+            initAudio();
+            playSound(50, 'sawtooth', 1.0, 0.2);
+            document.getElementById('whiteout').style.display = "block";
+            setTimeout(() => location.reload(), 1000);
+        }
+
+        setInterval(() => {
+            if(!isDead) {
+                food = Math.max(food - 1, 0);
+                if(food <= 0) burnout += 3;
+                update();
+            }
+        }, 3000);
+    </script>
+</body>
+</html>
